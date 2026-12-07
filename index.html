@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LGO Degree Planner + Finance Certificate</title>
+<link rel="stylesheet" href="app/styles.css">
+</head>
+<body>
+<header>
+  <h1>LGO Degree Planner <span class="h1-fin">+ Finance Certificate</span></h1>
+  <div class="tabs">
+    <button class="tab on" id="tab-browse">📚 Browse</button>
+    <button class="tab" id="tab-plan">🗓 Plan</button>
+    <button class="tab" id="tab-schedule">🕘 Schedule</button>
+  </div>
+  <input id="search" type="search" placeholder="Search title, number, instructor, description…">
+  <div class="grow"></div>
+  <div class="meta" id="lastpull"></div>
+  <button id="export" title="Download your starred courses as a CSV file">Export starred (0)</button>
+</header>
+<div class="stale" id="stale" hidden></div>
+<div class="aidnote">⚠ <b>Planning aid, not an official degree audit.</b> Check your requirements with the LGO office and the MIT catalog before you register.</div>
+
+<div class="layout" id="view-browse">
+  <aside>
+    <h3>View</h3>
+    <div class="frow"><label><input type="checkbox" id="f_starred"> ★ Starred only</label></div>
+    <button id="resetf" style="width:100%;margin-top:6px">Reset all filters</button>
+
+    <h3>Department</h3>
+    <div class="checks" id="f_dept"></div>
+
+    <h3>Term</h3>
+    <div class="frow"><select id="f_term" style="width:100%"><option value="">Your remaining terms</option></select></div>
+
+    <div id="f_aags_box">
+      <h3>AAGS approval</h3>
+      <div class="checks" id="f_aags"></div>
+    </div>
+
+    <h3>Design</h3>
+    <div class="frow"><label><input type="checkbox" id="f_design"> 🎨 Pre-approved design only</label></div>
+
+    <h3>Action Learning</h3>
+    <div class="frow"><label><input type="checkbox" id="f_al"> 🧪 Action Learning labs only</label></div>
+
+    <h3>Finance Certificate</h3>
+    <div class="checks" id="f_fin">
+      <label><input type="checkbox" data-fin-f="core"> Core (15.401 / 402 / 403 / 434)</label>
+      <label><input type="checkbox" data-fin-f="A"> Elective A (core finance)</label>
+      <label><input type="checkbox" data-fin-f="B"> Elective B</label>
+    </div>
+
+    <h3>Research area</h3>
+    <div class="checks" id="f_cat" style="max-height:200px;overflow:auto"></div>
+
+    <h3>Total units</h3>
+    <div class="frow">min <input type="number" id="u_min" min="0"> max <input type="number" id="u_max" min="0"></div>
+
+    <h3>Weekly hours (in+out)</h3>
+    <div class="frow">max <input type="number" id="h_max" min="0" step="0.5"></div>
+    <div class="hint">Courses with no eval data always pass this filter.</div>
+
+    <h3 class="rating-only">Minimum rating</h3>
+    <div class="frow rating-only"><select id="r_min"><option value="0">any</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select> / 5</div>
+
+    <h3>Columns</h3>
+    <div class="coltoggle" id="coltoggle"></div>
+  </aside>
+
+  <main>
+    <div class="statbar">
+      <span><b id="shown">0</b> of <b id="total">0</b> courses</span>
+      <details class="key" data-page="browse"><summary title="What the term badges mean">ⓘ Key</summary><div class="key-pop"></div></details>
+    </div>
+    <div class="scope-more hint" id="scope-more" hidden></div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr id="headrow"></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<section id="view-plan" hidden>
+  <div class="plan-wrap">
+    <aside class="plan-reqs">
+      <div class="plan-tools">
+        <button id="plan-add">＋ Add course</button>
+        <button id="plan-placeholder" title="Hold a spot for a course you haven't picked yet">＋ Placeholder</button>
+        <button id="plan-settings">⚙ Requirements</button>
+        <button id="plan-export">⬇ Export</button>
+        <button id="plan-import">⬆ Import</button>
+        <button id="plan-reset" title="Reset schedule + requirements to the LGO sample defaults">↺ Reset</button>
+        <button id="plan-blank" title="Clear the schedule and start from an empty plan (requirement settings unchanged)">∅ Start blank</button>
+      </div>
+      <div id="reqpanel"></div>
+    </aside>
+    <main class="plan-main">
+      <div class="plan-headbar">
+        <label class="gradyear">Major <select id="major"></select></label>
+        <label class="gradyear">Graduating <select id="grad-year"></select></label>
+        <span class="hint" id="grad-span"></span>
+        <label class="hint" style="margin-left:auto"><input type="checkbox" id="hide-audit"> hide audit</label>
+        <details class="key" data-page="plan"><summary title="What the term badges mean">ⓘ Key</summary><div class="key-pop"></div></details>
+      </div>
+      <div class="notice" id="plan-notice" hidden></div>
+      <div id="termgrid"></div>
+    </main>
+  </div>
+</section>
+
+<section id="view-schedule" hidden>
+  <div class="plan-wrap">
+    <aside class="plan-reqs">
+      <h3>Sections</h3>
+      <div class="hint" style="margin-bottom:8px">Where a course offers more than one time, pick yours.</div>
+      <div id="sched-courses"></div>
+    </aside>
+    <main class="plan-main">
+      <div class="plan-headbar">
+        <label class="gradyear">Term <select id="sched-term"></select></label>
+        <span class="hint">The courses in this term of your plan, as a week.</span>
+      </div>
+      <div id="sched-conflicts"></div>
+      <div class="wk-wrap"><div id="sched-grid"></div></div>
+      <div id="sched-untimed"></div>
+    </main>
+  </div>
+</section>
+
+<!-- Add-course / settings modal -->
+<div id="modal" hidden><div class="modal-card"><div class="modal-head"><b id="modal-title"></b><button id="modal-x">✕</button></div><div id="modal-body"></div></div></div>
+
+<script src="db.js"></script>
+<script src="programs.js"></script>
+<!-- Optional personal overlay (gitignored personal/ folder). Missing on the public site, which is fine. -->
+<script src="personal/ratings.js" onerror="this.remove()"></script>
+<script src="app/engine.js"></script>
+<script src="app/fincert.js"></script>
+<script src="app/catalog.js"></script>
+<script src="app/state.js"></script>
+<script src="app/calendar.js"></script>
+<script src="app/main.js"></script>
+<script src="app/browse.js"></script>
+<script src="app/plan.js"></script>
+<script src="app/schedule.js"></script>
+</body>
+</html>
